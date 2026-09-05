@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#101217" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="SVWB Tracker" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>Shadowverse WB 勝敗管理</title>
+<style>
+:root{--bg:#0f1116;--card:#171a21;--card2:#1f2430;--text:#f5f7fb;--muted:#9ea6b5;--accent:#7c8cff;--win:#21c16b;--loss:#ef5b5b;--line:#2b3140}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);min-height:100vh}
+.app{max-width:720px;margin:0 auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px}.title{font-weight:800;font-size:20px}.sub{font-size:12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}select,input,button{font:inherit}select,input[type=text]{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px}
+.section-title{font-size:13px;color:var(--muted);margin-bottom:10px}.class-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.class-btn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:14px 10px;font-weight:700}.class-btn.active{outline:2px solid var(--accent);background:#242a3a}.class-btn:last-child:nth-child(odd){grid-column:1/-1}
+.action-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.win,.loss{border:0;border-radius:16px;padding:17px;font-weight:800;font-size:18px;color:white}.win{background:var(--win)}.loss{background:var(--loss)}button:active{transform:scale(.985)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.kpi{background:var(--card2);border-radius:14px;padding:12px;text-align:center}.kpi .v{font-size:22px;font-weight:800}.kpi .l{font-size:11px;color:var(--muted);margin-top:3px}
+.table{width:100%;border-collapse:collapse;font-size:13px}.table th,.table td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}.table th:first-child,.table td:first-child{text-align:left}.rate{font-weight:700}
+.hist{display:flex;flex-direction:column;gap:8px}.hist-item{display:flex;justify-content:space-between;gap:10px;background:var(--card2);padding:10px 12px;border-radius:12px}.hist-main{font-size:13px}.hist-sub{font-size:11px;color:var(--muted);margin-top:2px}.tag{font-weight:800}.tag.win-t{color:#5ee59a}.tag.loss-t{color:#ff7d7d}
+.tools{display:flex;gap:8px;flex-wrap:wrap}.ghost{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.danger{color:#ff8c8c}.small{font-size:12px;color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;align-items:flex-end;justify-content:center;padding:16px}.modal.open{display:flex}.sheet{width:min(720px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}.deck-list{display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto}.deck-item{display:flex;gap:8px}.deck-item input{flex:1}.deck-item select{width:140px}.save{width:100%;margin-top:12px;background:var(--accent);border:0;color:#fff;border-radius:14px;padding:13px;font-weight:800}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0a0b0f;color:#fff;border:1px solid var(--line);padding:10px 14px;border-radius:999px;font-size:12px;opacity:0;pointer-events:none;transition:.2s}.toast.show{opacity:1}
+@media(min-width:560px){.class-grid{grid-template-columns:repeat(4,1fr)}.class-btn:last-child:nth-child(odd){grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div><div class="title">Shadowverse WB 勝敗管理</div><div class="sub">端末内に自動保存</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="installBtn" style="display:none">ホーム画面に追加</button><button class="ghost" id="deckManageBtn">デッキ管理</button></div>
+  </div>
+
+  <div class="card">
+    <label>使用デッキ</label>
+    <select id="deckSelect"></select>
+  </div>
+
+  <div class="card">
+    <div class="section-title">対戦相手のクラス</div>
+    <div class="class-grid" id="classGrid"></div>
+    <div class="action-row">
+      <button class="win" id="winBtn">勝ち</button>
+      <button class="loss" id="lossBtn">負け</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">総合成績（選択中デッキ）</div>
+    <div class="kpis">
+      <div class="kpi"><div class="v" id="wins">0</div><div class="l">勝</div></div>
+      <div class="kpi"><div class="v" id="losses">0</div><div class="l">敗</div></div>
+      <div class="kpi"><div class="v" id="winrate">0.0%</div><div class="l">勝率</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">相手クラス別</div>
+    <table class="table">
+      <thead><tr><th>クラス</th><th>勝</th><th>敗</th><th>勝率</th></tr></thead>
+      <tbody id="matchupBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="section-title">直近の対戦</div>
+    <div class="hist" id="history"></div>
+    <div class="tools" style="margin-top:10px">
+      <button class="ghost" id="undoBtn">直前の1戦を取り消す</button>
+      <button class="ghost" id="exportBtn">データを書き出す</button>
+      <label class="ghost" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer">読み込む<input id="importFile" type="file" accept="application/json" hidden></label>
+      <button class="ghost danger" id="resetBtn">全データ削除</button>
+    </div>
+    <div class="small" style="margin-top:8px">※ブラウザのデータ削除や機種変更に備え、必要に応じて書き出してください。</div>
+  </div>
+</div>
+
+<div class="modal" id="deckModal">
+  <div class="sheet">
+    <div class="row" style="margin-bottom:10px"><strong>デッキ管理</strong><button class="ghost" id="closeModal">閉じる</button></div>
+    <div class="deck-list" id="deckList"></div>
+    <button class="ghost" id="addDeck" style="width:100%;margin-top:10px">＋ デッキを追加</button>
+    <button class="save" id="saveDecks">保存</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const CLASSES=['エルフ','ロイヤル','ウィッチ','ドラゴン','ナイトメア','ビショップ','ネメシス'];
+const KEY='svwb_tracker_v1';
+let state=load();
+let selectedOpponent=CLASSES[0];
+function defaultState(){return {decks:[{id:crypto.randomUUID(),name:'デッキ1',className:'エルフ'}],selectedDeckId:null,matches:[]}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.decks&&s.matches){if(!s.selectedDeckId&&s.decks[0])s.selectedDeckId=s.decks[0].id;return s}}catch(e){}const s=defaultState();s.selectedDeckId=s.decks[0].id;return s}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1400)}
+function renderClasses(){const g=document.getElementById('classGrid');g.innerHTML='';CLASSES.forEach(c=>{const b=document.createElement('button');b.className='class-btn'+(c===selectedOpponent?' active':'');b.textContent=c;b.onclick=()=>{selectedOpponent=c;renderClasses()};g.appendChild(b)})}
+function renderDeckSelect(){const s=document.getElementById('deckSelect');s.innerHTML='';state.decks.forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=`${d.name}（${d.className}）`;s.appendChild(o)});if(!state.decks.find(d=>d.id===state.selectedDeckId)&&state.decks[0])state.selectedDeckId=state.decks[0].id;s.value=state.selectedDeckId||'';s.onchange=()=>{state.selectedDeckId=s.value;save();renderStats()}}
+function currentMatches(){return state.matches.filter(m=>m.deckId===state.selectedDeckId)}
+function pct(w,l){const n=w+l;return n?((w/n)*100).toFixed(1)+'%':'0.0%'}
+function renderStats(){const ms=currentMatches();const w=ms.filter(m=>m.result==='win').length,l=ms.filter(m=>m.result==='loss').length;wins.textContent=w;losses.textContent=l;winrate.textContent=pct(w,l);const tb=document.getElementById('matchupBody');tb.innerHTML='';CLASSES.forEach(c=>{const x=ms.filter(m=>m.opponent===c),cw=x.filter(m=>m.result==='win').length,cl=x.filter(m=>m.result==='loss').length;const tr=document.createElement('tr');tr.innerHTML=`<td>${c}</td><td>${cw}</td><td>${cl}</td><td class="rate">${pct(cw,cl)}</td>`;tb.appendChild(tr)});renderHistory()}
+function addMatch(result){if(!state.selectedDeckId)return toast('デッキを作成してください');state.matches.push({id:crypto.randomUUID(),deckId:state.selectedDeckId,opponent:selectedOpponent,result,ts:Date.now()});save();renderStats();toast(result==='win'?'勝ちを記録しました':'負けを記録しました')}
+function renderHistory(){const h=document.getElementById('history');h.innerHTML='';const ms=[...currentMatches()].sort((a,b)=>b.ts-a.ts).slice(0,10);if(!ms.length){h.innerHTML='<div class="small">まだ対戦記録がありません。</div>';return}const deck=state.decks.find(d=>d.id===state.selectedDeckId);ms.forEach(m=>{const d=new Date(m.ts);const el=document.createElement('div');el.className='hist-item';el.innerHTML=`<div><div class="hist-main">vs ${m.opponent}</div><div class="hist-sub">${deck?.name||''} ・ ${d.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div></div><div class="tag ${m.result==='win'?'win-t':'loss-t'}">${m.result==='win'?'勝ち':'負け'}</div>`;h.appendChild(el)})}
+function renderDeckManager(){const l=document.getElementById('deckList');l.innerHTML='';state.decks.forEach((d,i)=>{const row=document.createElement('div');row.className='deck-item';row.dataset.id=d.id;row.innerHTML=`<input type="text" value="${escapeHtml(d.name)}" aria-label="デッキ名"><select>${CLASSES.map(c=>`<option ${c===d.className?'selected':''}>${c}</option>`).join('')}</select><button class="ghost danger">削除</button>`;row.querySelector('button').onclick=()=>{if(state.decks.length===1)return toast('デッキは1つ以上必要です');state.decks=state.decks.filter(x=>x.id!==d.id);if(state.selectedDeckId===d.id)state.selectedDeckId=state.decks[0].id;renderDeckManager()};l.appendChild(row)})}
+function escapeHtml(s){return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function saveDeckManager(){const rows=[...document.querySelectorAll('.deck-item')];state.decks=rows.map(r=>({id:r.dataset.id,name:r.querySelector('input').value.trim()||'名称未設定',className:r.querySelector('select').value}));save();renderDeckSelect();renderStats();deckModal.classList.remove('open');toast('デッキを保存しました')}
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='svwb_match_data.json';a.click();URL.revokeObjectURL(a.href)}
+winBtn.onclick=()=>addMatch('win');lossBtn.onclick=()=>addMatch('loss');
+undoBtn.onclick=()=>{const ms=currentMatches().sort((a,b)=>b.ts-a.ts);if(!ms.length)return toast('取り消す記録がありません');state.matches=state.matches.filter(m=>m.id!==ms[0].id);save();renderStats();toast('直前の1戦を取り消しました')};
+deckManageBtn.onclick=()=>{renderDeckManager();deckModal.classList.add('open')};closeModal.onclick=()=>deckModal.classList.remove('open');
+addDeck.onclick=()=>{state.decks.push({id:crypto.randomUUID(),name:`デッキ${state.decks.length+1}`,className:'エルフ'});renderDeckManager()};saveDecks.onclick=saveDeckManager;
+resetBtn.onclick=()=>{if(confirm('すべての対戦記録とデッキ設定を削除します。よろしいですか？')){state=defaultState();state.selectedDeckId=state.decks[0].id;save();renderAll();toast('全データを削除しました')}};
+exportBtn.onclick=exportData;importFile.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.decks||!x.matches)throw 0;state=x;if(!state.selectedDeckId&&state.decks[0])state.selectedDeckId=state.decks[0].id;save();renderAll();toast('データを読み込みました')}catch{alert('読み込みに失敗しました')}};r.readAsText(f)};
+function renderAll(){renderClasses();renderDeckSelect();renderStats()}
+renderAll();
+
+let deferredInstallPrompt=null;
+const installBtn=document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredInstallPrompt=e;
+  installBtn.style.display='inline-block';
+});
+installBtn?.addEventListener('click',async()=>{
+  if(!deferredInstallPrompt){
+    toast('ブラウザのメニューから「ホーム画面に追加」を選択してください');
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt=null;
+  installBtn.style.display='none';
+});
+window.addEventListener('appinstalled',()=>{
+  installBtn.style.display='none';
+  toast('ホーム画面に追加しました');
+});
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+  });
+}
+
+</script>
+</body>
+</html>
