@@ -55,12 +55,13 @@
       <div class="kpi"><div class="v" id="losses">0</div><div class="l">敗</div></div>
       <div class="kpi"><div class="v" id="winrate">0.0%</div><div class="l">勝率</div></div>
     </div>
+    <div class="small" id="totalMatches" style="text-align:right;margin-top:8px">0戦</div>
   </div>
 
   <div class="card">
     <div class="section-title">相手クラス別</div>
     <table class="table">
-      <thead><tr><th>クラス</th><th>勝</th><th>敗</th><th>勝率</th></tr></thead>
+      <thead><tr><th>クラス</th><th>戦績</th><th>勝率</th></tr></thead>
       <tbody id="matchupBody"></tbody>
     </table>
   </div>
@@ -100,7 +101,7 @@ function renderClasses(){const g=document.getElementById('classGrid');g.innerHTM
 function renderDeckSelect(){const s=document.getElementById('deckSelect');s.innerHTML='';state.decks.forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=`${d.name}（${d.className}）`;s.appendChild(o)});if(!state.decks.find(d=>d.id===state.selectedDeckId)&&state.decks[0])state.selectedDeckId=state.decks[0].id;s.value=state.selectedDeckId||'';s.onchange=()=>{state.selectedDeckId=s.value;save();renderStats()}}
 function currentMatches(){return state.matches.filter(m=>m.deckId===state.selectedDeckId)}
 function pct(w,l){const n=w+l;return n?((w/n)*100).toFixed(1)+'%':'0.0%'}
-function renderStats(){const ms=currentMatches();const w=ms.filter(m=>m.result==='win').length,l=ms.filter(m=>m.result==='loss').length;wins.textContent=w;losses.textContent=l;winrate.textContent=pct(w,l);const tb=document.getElementById('matchupBody');tb.innerHTML='';CLASSES.forEach(c=>{const x=ms.filter(m=>m.opponent===c),cw=x.filter(m=>m.result==='win').length,cl=x.filter(m=>m.result==='loss').length;const tr=document.createElement('tr');tr.innerHTML=`<td>${c}</td><td>${cw}</td><td>${cl}</td><td class="rate">${pct(cw,cl)}</td>`;tb.appendChild(tr)});renderHistory()}
+function renderStats(){const ms=currentMatches();const w=ms.filter(m=>m.result==='win').length,l=ms.filter(m=>m.result==='loss').length;wins.textContent=w;losses.textContent=l;winrate.textContent=pct(w,l);document.getElementById('totalMatches').textContent=`${ms.length}戦`;const tb=document.getElementById('matchupBody');tb.innerHTML='';CLASSES.forEach(c=>{const x=ms.filter(m=>m.opponent===c),cw=x.filter(m=>m.result==='win').length,cl=x.filter(m=>m.result==='loss').length;const tr=document.createElement('tr');tr.innerHTML=`<td>${c}</td><td><strong>${cw} - ${cl}</strong><div class="small">${x.length}戦</div></td><td class="rate">${pct(cw,cl)}</td>`;tb.appendChild(tr)});renderHistory()}
 function addMatch(result){if(!state.selectedDeckId)return toast('デッキを作成してください');state.matches.push({id:crypto.randomUUID(),deckId:state.selectedDeckId,opponent:selectedOpponent,result,ts:Date.now()});save();renderStats();toast(result==='win'?'勝ちを記録しました':'負けを記録しました')}
 function renderHistory(){const h=document.getElementById('history');h.innerHTML='';const ms=[...currentMatches()].sort((a,b)=>b.ts-a.ts).slice(0,10);if(!ms.length){h.innerHTML='<div class="small">まだ対戦記録がありません。</div>';return}const deck=state.decks.find(d=>d.id===state.selectedDeckId);ms.forEach(m=>{const d=new Date(m.ts);const el=document.createElement('div');el.className='hist-item';el.innerHTML=`<div><div class="hist-main">vs ${m.opponent}</div><div class="hist-sub">${deck?.name||''} ・ ${d.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div></div><div class="tag ${m.result==='win'?'win-t':'loss-t'}">${m.result==='win'?'勝ち':'負け'}</div>`;h.appendChild(el)})}
 function renderDeckManager(){const l=document.getElementById('deckList');l.innerHTML='';state.decks.forEach((d,i)=>{const row=document.createElement('div');row.className='deck-item';row.dataset.id=d.id;row.innerHTML=`<input type="text" value="${escapeHtml(d.name)}" aria-label="デッキ名"><select>${CLASSES.map(c=>`<option ${c===d.className?'selected':''}>${c}</option>`).join('')}</select><button class="ghost danger">削除</button>`;row.querySelector('button').onclick=()=>{if(state.decks.length===1)return toast('デッキは1つ以上必要です');state.decks=state.decks.filter(x=>x.id!==d.id);if(state.selectedDeckId===d.id)state.selectedDeckId=state.decks[0].id;renderDeckManager()};l.appendChild(row)})}
