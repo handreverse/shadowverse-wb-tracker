@@ -20,7 +20,7 @@ label,.section-title{display:block;font-size:14px;line-height:20px;color:var(--m
 @media(max-width:360px){.title{font-size:18px;line-height:26px}.entry{padding:var(--s4)}.class-btn{font-size:14px}.deck-item{grid-template-columns:minmax(0,1fr) auto}.deck-item input{grid-column:1/-1}}
 @media(min-width:560px){.class-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.class-btn:last-child{grid-column:auto}}
 </style>
-<link rel="manifest" href="./manifest.json">
+<link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 </head>
@@ -111,6 +111,13 @@ resetBtn.onclick=()=>{if(confirm('すべての対戦記録とデッキ設定を�
 exportBtn.onclick=exportData;importFile.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.decks||!x.matches)throw 0;state=x;if(!state.selectedDeckId&&state.decks[0])state.selectedDeckId=state.decks[0].id;save();renderAll();toast('データを読み込みました')}catch{alert('読み込みに失敗しました')}};r.readAsText(f)};
 function renderAll(){renderClasses();renderDeckSelect();renderStats()}
 renderAll();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(console.error);
+  });
+}
 </script>
 </body>
 </html>
